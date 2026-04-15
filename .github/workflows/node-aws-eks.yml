@@ -1,0 +1,107 @@
+name: secound CI
+
+  
+on:
+  push:
+    branches:
+      - main
+    # paths:
+    #   - "docker/app1-hello/node"
+
+# matrix    
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    # Building and Testing ,Docker build and Push , Doploy to EKS
+
+
+    strategy:
+        matrix:
+            service: [services-a,services-b]
+    
+
+    steps:
+        - name: Checkout Code
+          uses: actions/checkout@v4
+
+        - name: Setup Node.js
+          uses: actions/setup-node@v4
+          with:
+            node-version: 18
+
+        - name: Install Dependencies
+          run: npm install
+
+        - name: Run Tests (if any)
+          run: npm test --if-present
+
+  docker-build-push:
+    runs-on: ubuntu-latest
+    needs: build-test
+
+    strategy:
+        matrix:
+            service:
+                - {name: "services-a", docker_name: "tax-services-a", path: "docker/app2-tax-calculator/node/service-a"}
+
+               
+    
+   
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and Push Image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/hello-node:latest
+
+  deploy-to-aws:
+    runs-on: ubuntu-latest
+    needs: docker-build-push
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.1.0
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+
+      
+        
+                
+       
+
+      - name: set-up-kubectl
+        uses: azure/setup-kubectl@v4
+
+
+
+      - name: update kubeconfig  for EKS
+        run: |
+            aws eks update-kubeconfig --name <cluser-name> --region ap-south-1
+       
+      - name: Verify connecion
+        run: kubectl get nodes
+
+      - name: Deploy to aws (Kubernates)
+        run: kubectl apply -f 
+       
+        
+       
+
+  
+
+            

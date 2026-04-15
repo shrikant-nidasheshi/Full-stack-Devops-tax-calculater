@@ -1,0 +1,37 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tax-fullstack-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$1
+    nginx.ingress.kubernetes.io/use-regex: "true"
+
+spec:
+  ingressClassName: nginx
+
+  rules:
+    - http:
+        paths:
+          - path: /api/(.*)
+            pathType: Prefix
+            backend:  
+              service:
+                name: services-a
+                port:
+                  number: 80
+
+          - path: /serviceb/(.*)
+            pathType: Prefix
+            backend:
+              service:
+                name: services-b
+                port:
+                  number: 4000
+
+          - path: /(.*)
+            pathType: Prefix
+            backend:
+              service:
+                name: fronted
+                port:
+                  number: 3100
